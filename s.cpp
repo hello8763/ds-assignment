@@ -13,6 +13,8 @@ struct Node {
     double gpa;
     Node* next;
     Node* prev; // only  for Doubly Linked List support
+    Node* left;  // Used by Tree (Left Child)
+    Node* right; // Used by Tree (Right Child)
 };
 
 // ==========================================
@@ -574,18 +576,447 @@ public:
 // --- QUEUE PLACEHOLDER ---
 
 
+// ==========================================
+// 2. QUEUE CLASS IMPLEMENTATION
+// ==========================================
 class StudentQueue {
+private:
+    Node* front; // Points to the first element to be removed
+    Node* rear;  // Points to the last element added
+
 public:
-    void displayMenu() {
-        cout << "\n[Future Implementation] Queue (FIFO) active.\n";
+    StudentQueue() {
+        front = nullptr;
+        rear = nullptr;
+    }
+
+    // Destructor to free heap memory when the queue is destroyed
+    ~StudentQueue() {
+        while (front != nullptr) {
+            Node* temp = front;
+            front = front->next;
+            delete temp;
+        }
+        rear = nullptr;
+    }
+
+    // Operation: Enqueue (Inserts a student record at the back of the queue)
+    void enqueueStudent(int id, string name, double gpa) {
+        Node* newNode = new Node();
+        newNode->id = id;
+        newNode->name = name;
+        newNode->gpa = gpa;
+        newNode->next = nullptr;
+
+        // If the queue is empty, the new node is both front and rear
+        if (rear == nullptr) {
+            front = newNode;
+            rear = newNode;
+            cout << "Student record enqueued successfully.\n";
+            return;
+        }
+
+        // Link the current rear to the new node, then move the rear pointer
+        rear->next = newNode;
+        rear = newNode;
+        cout << "Student record enqueued successfully.\n";
+    }
+
+    // Operation: Dequeue (Deletes the front student record)
+    void dequeueStudent() {
+        if (front == nullptr) {
+            cout << "Queue Underflow! The queue is empty.\n";
+            return;
+        }
+
+        Node* temp = front;
+        front = front->next; // Move front pointer forward
+
+        // If the queue becomes empty after dequeue, set rear to nullptr too
+        if (front == nullptr) {
+            rear = nullptr;
+        }
+
+        cout << "Dequeued record -> ID: " << temp->id << " | Name: " << temp->name << " deleted successfully.\n";
+        delete temp;
+    }
+
+    // Operation: Peek Front (Displays the front record without pulling it out)
+    void peekFront() {
+        if (front == nullptr) {
+            cout << "The queue is empty. No record at the front.\n";
+            return;
+        }
+        cout << "\n--- Front Queue Record ---\n";
+        cout << "ID: " << front->id << " | Name: " << front->name << " | GPA: " << front->gpa << "\n";
+        cout << "--------------------------\n";
+    }
+
+    // Operation: Search (Finds a student record by ID in the queue)
+    Node* searchStudent(int id) {
+        Node* current = front;
+        while (current != nullptr) {
+            if (current->id == id) return current;
+            current = current->next;
+        }
+        return nullptr;
+    }
+
+    // Operation: Traversal / Display (Displays records from Front to Rear)
+    void displayAll() {
+        if (front == nullptr) {
+            cout << "\n--- No Student Records Found in Queue ---\n";
+            return;
+        }
+        cout << "\n--- Student Records (Queue: Front to Rear) ---\n";
+        Node* current = front;
+        while (current != nullptr) {
+            cout << "ID: " << current->id << " | Name: " << current->name << " | GPA: " << current->gpa << "\n";
+            current = current->next;
+        }
+        cout << "----------------------------------------------\n";
+    }
+
+    // Helper method to collect nodes into a temporary pointer array for native sorting
+    int getElementsArray(Node**& arr) {
+        int count = 0;
+        Node* current = front;
+        while (current != nullptr) {
+            count++;
+            current = current->next;
+        }
+        if (count == 0) return 0;
+
+        arr = new Node * [count];
+        current = front;
+        for (int i = 0; i < count; i++) {
+            arr[i] = current;
+            current = current->next;
+        }
+        return count;
+    }
+
+    // Restores front, rear, and sequential connections using the sorted pointer array positions
+    void rebuildFromSortedArray(Node** arr, int count) {
+        if (count == 0) {
+            front = nullptr;
+            rear = nullptr;
+            return;
+        }
+        front = arr[0];
+        for (int i = 0; i < count - 1; i++) {
+            arr[i]->next = arr[i + 1];
+        }
+        arr[count - 1]->next = nullptr;
+        rear = arr[count - 1]; // Reset rear tracking to the final node position
+        delete[] arr;
+    }
+
+    // Sorting Method 1: Bubble Sort
+    void sortByBubble() {
+        Node** arr = nullptr;
+        int count = getElementsArray(arr);
+        if (count <= 1) return;
+
+        bool swapped;
+        do {
+            swapped = false;
+            for (int i = 0; i < count - 1; i++) {
+                if (arr[i]->id > arr[i + 1]->id) {
+                    swap(arr[i], arr[i + 1]);
+                    swapped = true;
+                }
+            }
+        } while (swapped);
+
+        rebuildFromSortedArray(arr, count);
+        cout << "Queue records sorted using Bubble Sort successfully.\n";
+    }
+
+    // Sorting Method 2: Selection Sort
+    void sortBySelection() {
+        Node** arr = nullptr;
+        int count = getElementsArray(arr);
+        if (count <= 1) return;
+
+        for (int i = 0; i < count - 1; i++) {
+            int minIdx = i;
+            for (int j = i + 1; j < count; j++) {
+                if (arr[j]->id < arr[minIdx]->id) {
+                    minIdx = j;
+                }
+            }
+            if (minIdx != i) {
+                swap(arr[i], arr[minIdx]);
+            }
+        }
+
+        rebuildFromSortedArray(arr, count);
+        cout << "Queue records sorted using Selection Sort successfully.\n";
+    }
+
+    // Sorting Method 3: Insertion Sort
+    void sortByInsertion() {
+        Node** arr = nullptr;
+        int count = getElementsArray(arr);
+        if (count <= 1) return;
+
+        for (int i = 1; i < count; i++) {
+            Node* key = arr[i];
+            int j = i - 1;
+            while (j >= 0 && arr[j]->id > key->id) {
+                arr[j + 1] = arr[j];
+                j--;
+            }
+            arr[j + 1] = key;
+        }
+
+        rebuildFromSortedArray(arr, count);
+        cout << "Queue records sorted using Insertion Sort successfully.\n";
     }
 };
 
 // --- TREE PLACEHOLDER ---
+// ==========================================
+// 2. TREE CLASS IMPLEMENTATION (BST)
+// ==========================================
 class StudentTree {
+private:
+    Node* root;
+
+    // Helper method to recursively destroy the tree nodes from the heap
+    void destroyTree(Node* leaf) {
+        if (leaf != nullptr) {
+            destroyTree(leaf->left);
+            destroyTree(leaf->right);
+            delete leaf;
+        }
+    }
+
+    // Helper method to recursively insert a node into the BST
+    Node* insert(Node* rootNode, int id, string name, double gpa) {
+        if (rootNode == nullptr) {
+            Node* newNode = new Node();
+            newNode->id = id;
+            newNode->name = name;
+            newNode->gpa = gpa;
+            newNode->left = nullptr;
+            newNode->right = nullptr;
+            return newNode;
+        }
+
+        if (id < rootNode->id) {
+            rootNode->left = insert(rootNode->left, id, name, gpa);
+        }
+        else if (id > rootNode->id) {
+            rootNode->right = insert(rootNode->right, id, name, gpa);
+        }
+        else {
+            cout << "Record with duplicate ID " << id << " rejected.\n";
+        }
+        return rootNode;
+    }
+
+    // Helper method to find the minimum value node in a subtree (used for deletion)
+    Node* findMin(Node* rootNode) {
+        while (rootNode->left != nullptr) {
+            rootNode = rootNode->left;
+        }
+        return rootNode;
+    }
+
+    // Helper method to recursively delete a node from the BST
+    Node* deleteNode(Node* rootNode, int id, bool& found) {
+        if (rootNode == nullptr) return nullptr;
+
+        if (id < rootNode->id) {
+            rootNode->left = deleteNode(rootNode->left, id, found);
+        }
+        else if (id > rootNode->id) {
+            rootNode->right = deleteNode(rootNode->right, id, found);
+        }
+        else {
+            found = true; // Node found
+
+            // Case 1: Leaf Node or Node with only one child
+            if (rootNode->left == nullptr) {
+                Node* temp = rootNode->right;
+                delete rootNode;
+                return temp;
+            }
+            else if (rootNode->right == nullptr) {
+                Node* temp = rootNode->left;
+                delete rootNode;
+                return temp;
+            }
+
+            // Case 2: Node with two children
+            // Find the inorder successor (smallest node in the right subtree)
+            Node* temp = findMin(rootNode->right);
+
+            // Copy data over
+            rootNode->id = temp->id;
+            rootNode->name = temp->name;
+            rootNode->gpa = temp->gpa;
+
+            // Delete the inorder successor
+            rootNode->right = deleteNode(rootNode->right, temp->id, found);
+        }
+        return rootNode;
+    }
+
+    // Helper method to recursively search the BST
+    Node* search(Node* rootNode, int id) {
+        if (rootNode == nullptr || rootNode->id == id) {
+            return rootNode;
+        }
+        if (id < rootNode->id) {
+            return search(rootNode->left, id);
+        }
+        return search(rootNode->right, id);
+    }
+
+    // Traversals
+    void inorder(Node* rootNode) {
+        if (rootNode == nullptr) return;
+        inorder(rootNode->left);
+        cout << "ID: " << rootNode->id << " | Name: " << rootNode->name << " | GPA: " << rootNode->gpa << "\n";
+        inorder(rootNode->right);
+    }
+
+    void preorder(Node* rootNode) {
+        if (rootNode == nullptr) return;
+        cout << "ID: " << rootNode->id << " | Name: " << rootNode->name << " | GPA: " << rootNode->gpa << "\n";
+        preorder(rootNode->left);
+        preorder(rootNode->right);
+    }
+
+    void postorder(Node* rootNode) {
+        if (rootNode == nullptr) return;
+        postorder(rootNode->left);
+        postorder(rootNode->right);
+        cout << "ID: " << rootNode->id << " | Name: " << rootNode->name << " | GPA: " << rootNode->gpa << "\n";
+    }
+
+    // Helper method to collect nodes into a temporary pointer array for native sorting demonstrations
+    void collectNodes(Node* rootNode, Node** arr, int& index) {
+        if (rootNode == nullptr) return;
+        collectNodes(rootNode->left, arr, index);
+        arr[index++] = rootNode;
+        collectNodes(rootNode->right, arr, index);
+    }
+
+    int getElementsCount(Node* rootNode) {
+        if (rootNode == nullptr) return 0;
+        return 1 + getElementsCount(rootNode->left) + getElementsCount(rootNode->right);
+    }
+
 public:
-    void displayMenu() {
-        cout << "\n[Future Implementation] Binary Search Tree active.\n";
+    StudentTree() {
+        root = nullptr;
+    }
+
+    ~StudentTree() {
+        destroyTree(root);
+    }
+
+    void insertStudent(int id, string name, double gpa) {
+        root = insert(root, id, name, gpa);
+        cout << "Student record processed into Tree layout.\n";
+    }
+
+    void deleteStudent(int id) {
+        bool found = false;
+        root = deleteNode(root, id, found);
+        if (found) {
+            cout << "Record with ID " << id << " deleted successfully from Tree.\n";
+        }
+        else {
+            cout << "Record with ID " << id << " not found.\n";
+        }
+    }
+
+    Node* searchStudent(int id) {
+        return search(root, id);
+    }
+
+    void traverseTree(int mode) {
+        if (root == nullptr) {
+            cout << "\n--- Tree is Empty ---\n";
+            return;
+        }
+        if (mode == 1) {
+            cout << "\n--- Inorder Traversal (Sorted by ID) ---\n";
+            inorder(root);
+        }
+        else if (mode == 2) {
+            cout << "\n--- Preorder Traversal ---\n";
+            preorder(root);
+        }
+        else if (mode == 3) {
+            cout << "\n--- Postorder Traversal ---\n";
+            postorder(root);
+        }
+        cout << "----------------------------------------\n";
+    }
+
+    // Displays alternative explicit sorting execution logs
+    void executeSortLogs(int algorithmChoice) {
+        int count = getElementsCount(root);
+        if (count == 0) {
+            cout << "\n--- No Student Records Found to Sort ---\n";
+            return;
+        }
+
+        Node** arr = new Node * [count];
+        int index = 0;
+        collectNodes(root, arr, index);
+
+        if (algorithmChoice == 1) {
+            // Bubble Sort
+            bool swapped;
+            do {
+                swapped = false;
+                for (int i = 0; i < count - 1; i++) {
+                    if (arr[i]->id > arr[i + 1]->id) {
+                        swap(arr[i], arr[i + 1]);
+                        swapped = true;
+                    }
+                }
+            } while (swapped);
+            cout << "\n--- Sorted Tree Elements (Via Bubble Sort) ---\n";
+        }
+        else if (algorithmChoice == 2) {
+            // Selection Sort
+            for (int i = 0; i < count - 1; i++) {
+                int minIdx = i;
+                for (int j = i + 1; j < count; j++) {
+                    if (arr[j]->id < arr[minIdx]->id) minIdx = j;
+                }
+                if (minIdx != i) swap(arr[i], arr[minIdx]);
+            }
+            cout << "\n--- Sorted Tree Elements (Via Selection Sort) ---\n";
+        }
+        else if (algorithmChoice == 3) {
+            // Insertion Sort
+            for (int i = 1; i < count; i++) {
+                Node* key = arr[i];
+                int j = i - 1;
+                while (j >= 0 && arr[j]->id > key->id) {
+                    arr[j + 1] = arr[j];
+                    j--;
+                }
+                arr[j + 1] = key;
+            }
+            cout << "\n--- Sorted Tree Elements (Via Insertion Sort) ---\n";
+        }
+
+        // Print results
+        for (int i = 0; i < count; i++) {
+            cout << "ID: " << arr[i]->id << " | Name: " << arr[i]->name << " | GPA: " << arr[i]->gpa << "\n";
+        }
+        cout << "----------------------------------------------\n";
+        delete[] arr;
     }
 };
 
@@ -787,6 +1218,151 @@ void handleStack(StudentStack& st) {
     }
 }
 // ==========================================
+// 3. NAVIGATION SUB-MENUS
+// ==========================================
+void handleQueue(StudentQueue& q) {
+    int choice;
+    while (true) {
+        cout << "\n--- Queue Operations ---\n";
+        cout << "1. Enqueue Student Record (Insertion)\n";
+        cout << "2. Dequeue Student Record (Deletion)\n";
+        cout << "3. Peek Front Record\n";
+        cout << "4. Search Student Record\n";
+        cout << "5. Display All Records\n";
+        cout << "6. Sort Records Menu\n";
+        cout << "7. Return to Main Menu\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        if (choice == 7) break;
+
+        int id;
+        string name;
+        double gpa;
+        Node* searchResult = nullptr;
+        int sortChoice;
+
+        switch (choice) {
+        case 1:
+            cout << "Enter Student ID: "; cin >> id;
+            cin.ignore();
+            cout << "Enter Student Name: "; getline(cin, name);
+            cout << "Enter Student GPA: "; cin >> gpa;
+            q.enqueueStudent(id, name, gpa);
+            break;
+        case 2:
+            q.dequeueStudent();
+            break;
+        case 3:
+            q.peekFront();
+            break;
+        case 4:
+            cout << "Enter Student ID to search: "; cin >> id;
+            searchResult = q.searchStudent(id);
+            if (searchResult != nullptr) {
+                cout << "Found in Queue -> ID: " << searchResult->id << " | Name: " << searchResult->name << " | GPA: " << searchResult->gpa << "\n";
+            }
+            else {
+                cout << "Record not found in queue.\n";
+            }
+            break;
+        case 5:
+            q.displayAll();
+            break;
+        case 6:
+            cout << "\n-- Select Sorting Method --\n";
+            cout << "1. Bubble Sort\n2. Selection Sort\n3. Insertion Sort\nEnter Choice: ";
+            cin >> sortChoice;
+            if (sortChoice == 1) q.sortByBubble();
+            else if (sortChoice == 2) q.sortBySelection();
+            else if (sortChoice == 3) q.sortByInsertion();
+            else cout << "Invalid choice.\n";
+            q.displayAll();
+            break;
+        default:
+            cout << "Invalid operation choice.\n";
+        }
+    }
+}
+// ==========================================
+// 3. NAVIGATION SUB-MENUS
+// ==========================================
+void handleTree(StudentTree& tree) {
+    int choice;
+    while (true) {
+        cout << "\n--- Tree Operations ---\n";
+        cout << "1. Insert Student Record\n";
+        cout << "2. Delete Student Record\n";
+        cout << "3. Search Student Record\n";
+        cout << "4. Traverse Tree (Inorder/Preorder/Postorder)\n";
+        cout << "5. Sort Records Menu\n";
+        cout << "6. Return to Main Menu\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        if (choice == 6) break;
+
+        int id;
+        string name;
+        double gpa;
+        Node* searchResult = nullptr;
+        int traversalChoice, sortChoice;
+
+        switch (choice) {
+        case 1:
+            cout << "Enter Student ID: "; cin >> id;
+            cin.ignore();
+            cout << "Enter Student Name: "; getline(cin, name);
+            cout << "Enter Student GPA: "; cin >> gpa;
+            tree.insertStudent(id, name, gpa);
+            break;
+        case 2:
+            cout << "Enter Student ID to delete: "; cin >> id;
+            tree.deleteStudent(id);
+            break;
+        case 3:
+            cout << "Enter Student ID to search: "; cin >> id;
+            searchResult = tree.searchStudent(id);
+            if (searchResult != nullptr) {
+                cout << "Found in Tree -> ID: " << searchResult->id << " | Name: " << searchResult->name << " | GPA: " << searchResult->gpa << "\n";
+            }
+            else {
+                cout << "Record not found in Tree.\n";
+            }
+            break;
+        case 4:
+            cout << "\nSelect Traversal Mode:\n1. Inorder\n2. Preorder\n3. Postorder\nEnter Choice: ";
+            cin >> traversalChoice;
+            if (traversalChoice >= 1 && traversalChoice <= 3) {
+                tree.traverseTree(traversalChoice);
+            }
+            else {
+                cout << "Invalid traversal format selection.\n";
+            }
+            break;
+        case 5:
+            cout << "\n-- Select Sorting Method --\n";
+            cout << "1. Bubble Sort\n2. Selection Sort\n3. Insertion Sort\nEnter Choice: ";
+            cin >> sortChoice;
+            if (sortChoice >= 1 && sortChoice <= 3) {
+                tree.executeSortLogs(sortChoice);
+            }
+            else {
+                cout << "Invalid choice.\n";
+            }
+            break;
+        default:
+            cout << "Invalid operation choice.\n";
+        }
+    }
+}
+// ==========================================
+// 4. MAIN PROGRAM INTERFACE
+// ==========================================
+// ==========================================
+// 4. MAIN PROGRAM INTERFACE
+// ==========================================
+// ==========================================
 // 4. MAIN PROGRAM INTERFACE
 // ==========================================
 // ==========================================
@@ -796,7 +1372,7 @@ void handleStack(StudentStack& st) {
 // 4. MAIN PROGRAM INTERFACE
 // ==========================================
 int main() {
-    // Instantiate all components in the primary execution scope
+    // Instantiate all functional objects down inside root activation window 
     SinglyLinkedList sll;
     DoublyLinkedList dll;
     StudentStack st;
@@ -830,13 +1406,13 @@ int main() {
             handleDoublyLinkedList(dll);
             break;
         case 3:
-            handleStack(st); // Now fully operational!
+            handleStack(st);
             break;
         case 4:
-            q.displayMenu();
+            handleQueue(q);
             break;
         case 5:
-            tree.displayMenu();
+            handleTree(tree); // Now fully operational!
             break;
         default:
             cout << "Invalid choice! Please pick an option between 1 and 6.\n";
